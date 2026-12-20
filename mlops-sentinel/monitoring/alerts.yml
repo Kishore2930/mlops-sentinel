@@ -1,0 +1,29 @@
+groups:
+  - name: mlops_sentinel_alerts
+    rules:
+      - alert: CriticalDataDriftDetected
+        expr: max(mlops_data_drift_psi) >= 0.25
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical covariate drift detected (PSI >= 0.25)"
+          description: "Feature {{ $labels.feature }} exceeded PSI 0.25. Trigger automated retraining pipeline."
+
+      - alert: ModelNotReady
+        expr: mlops_ready == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MLOps Sentinel has no active model loaded"
+          description: "The /ready probe is failing. Verify registry/manifest.json."
+
+      - alert: HighInferenceLatency
+        expr: (rate(mlops_inference_latency_seconds_sum[5m]) / rate(mlops_inference_latency_seconds_count[5m])) > 0.2
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mean inference latency above 200ms"
+          description: "Investigate CPU throttling or scale up Kubernetes replicas."
